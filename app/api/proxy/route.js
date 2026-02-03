@@ -4,9 +4,9 @@
 import { NextResponse } from 'next/server';
 
 export async function POST(request) {
-  // Allow CORS from rathor.ai (and localhost for dev)
+  // CORS – allow rathor.ai (and localhost for dev)
   const origin = request.headers.get('origin');
-  const allowedOrigins = ['https://rathor.ai', 'http://localhost:3000'];
+  const allowedOrigins = ['https://rathor.ai', 'http://localhost:3000', 'http://localhost:3001'];
 
   const corsHeaders = {
     'Access-Control-Allow-Origin': allowedOrigins.includes(origin) ? origin : 'https://rathor.ai',
@@ -18,6 +18,11 @@ export async function POST(request) {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
     return NextResponse.json({}, { headers: corsHeaders });
+  }
+
+  // Only allow POST
+  if (request.method !== 'POST') {
+    return NextResponse.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders });
   }
 
   try {
@@ -45,10 +50,9 @@ export async function POST(request) {
     }
 
     const data = await gatewayResponse.json();
-
     return NextResponse.json(data, { headers: corsHeaders });
   } catch (err) {
-    console.error('Proxy error:', err);
+    console.error('Proxy runtime error:', err);
     return NextResponse.json(
       { error: 'Lattice disturbance in proxy: ' + err.message },
       { status: 500, headers: corsHeaders }
@@ -57,5 +61,5 @@ export async function POST(request) {
 }
 
 export const config = {
-  runtime: 'edge', // optional – faster edge execution
+  runtime: 'edge', // faster edge execution
 };
